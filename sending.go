@@ -455,7 +455,7 @@ func OptionalContactTypingType(typingType string) SendContactOption {
 //
 // https://green-api.com/en/docs/api/sending/SendContact/
 
-func (c SendingCategory) SendContact(chatId string, contact Contact) (*APIResponse, error) {
+func (c SendingCategory) SendContact(chatId string, contact Contact, options... SendContactOption) (*APIResponse, error) {
 	err := ValidateChatId(chatId)
 	if err != nil {
 		return nil, err
@@ -464,6 +464,13 @@ func (c SendingCategory) SendContact(chatId string, contact Contact) (*APIRespon
 	r := &RequestSendContact{
 		ChatId:  chatId,
 		Contact: contact,
+	}
+
+	for _, o := range options {
+		err := o(r)
+		if err != nil {
+			return nil, err
+		}
 	}
 
 	jsonData, err := json.Marshal(r)
