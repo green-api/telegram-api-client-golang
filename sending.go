@@ -16,19 +16,36 @@ type SendingCategory struct {
 // ------------------------------------------------------------------ SendMessage
 
 type RequestSendMessage struct {
-	ChatId  string `json:"chatId"`
-	Message string `json:"message"`
+	ChatId     string `json:"chatId"`
+	Message    string `json:"message"`
+	TypingType string `json:"typingType,omitempty"`
+	TypingTime int    `json:"typingTime,omitempty"`
+}
+
+type SendMessageOption func(*RequestSendMessage) error
+
+func OptionalMessageTypingTime(typingTime int) SendMessageOption {
+	return func(r *RequestSendMessage) error {
+		if typingTime != 0 && (typingTime < 1000 || typingTime > 20000) {
+			return fmt.Errorf("typingTime must be between 1000 and 20000 milliseconds, got: %d", typingTime)
+		}
+		r.TypingTime = typingTime
+		return nil
+	}
+}
+
+func OptionalMessageTypingType(typingType string) SendMessageOption {
+	return func(r *RequestSendMessage) error {
+		r.TypingType = typingType
+		return nil
+	}
 }
 
 // Sending a text message.
 //
 // https://green-api.com/telegram/docs/api/sending/SendMessage/
-//
-// Add optional arguments by passing these functions:
-//
-//	OptionalQuotedMessageId(quotedMessageId string) <- Quoted message ID. If present, the message will be sent quoting the specified chat message.
-//	OptionalLinkPreview(linkPreview bool) <- The parameter includes displaying a preview and a description of the link. Enabled by default.
-func (c SendingCategory) SendMessage(chatId, message string) (*APIResponse, error) {
+
+func (c SendingCategory) SendMessage(chatId, message string, options ...SendMessageOption) (*APIResponse, error) {
 	err := ValidateChatId(chatId)
 	if err != nil {
 		return nil, err
@@ -44,6 +61,13 @@ func (c SendingCategory) SendMessage(chatId, message string) (*APIResponse, erro
 		Message: message,
 	}
 
+	for _, o := range options {
+		err := o(r)
+		if err != nil {
+			return nil, err
+		}
+	}
+
 	jsonData, err := json.Marshal(r)
 	if err != nil {
 		return nil, err
@@ -55,10 +79,12 @@ func (c SendingCategory) SendMessage(chatId, message string) (*APIResponse, erro
 // ------------------------------------------------------------------ SendFileByUpload
 
 type RequestSendFileByUpload struct {
-	ChatId   string `json:"chatId"`
-	File     string `json:"file"`
-	FileName string `json:"fileName"`
-	Caption  string `json:"caption,omitempty"`
+	ChatId     string `json:"chatId"`
+	File       string `json:"file"`
+	FileName   string `json:"fileName"`
+	Caption    string `json:"caption,omitempty"`
+	TypingType string `json:"typingType,omitempty"`
+	TypingTime int    `json:"typingTime,omitempty"`
 }
 
 type SendFileByUploadOption func(*RequestSendFileByUpload) error
@@ -71,6 +97,23 @@ func OptionalCaptionSendUpload(caption string) SendFileByUploadOption {
 			return err
 		}
 		r.Caption = caption
+		return nil
+	}
+}
+
+func OptionalFileByUploadTypingTime(typingTime int) SendFileByUploadOption {
+	return func(r *RequestSendFileByUpload) error {
+		if typingTime != 0 && (typingTime < 1000 || typingTime > 20000) {
+			return fmt.Errorf("typingTime must be between 1000 and 20000 milliseconds, got: %d", typingTime)
+		}
+		r.TypingTime = typingTime
+		return nil
+	}
+}
+
+func OptionalFileByUploadTypingType(typingType string) SendFileByUploadOption {
+	return func(r *RequestSendFileByUpload) error {
+		r.TypingType = typingType
 		return nil
 	}
 }
@@ -113,10 +156,12 @@ func (c SendingCategory) SendFileByUpload(chatId, filePath, fileName string, opt
 // ------------------------------------------------------------------ SendFileByUrl
 
 type RequestSendFileByUrl struct {
-	ChatId   string `json:"chatId"`
-	UrlFile  string `json:"urlFile"`
-	FileName string `json:"fileName"`
-	Caption  string `json:"caption,omitempty"`
+	ChatId     string `json:"chatId"`
+	UrlFile    string `json:"urlFile"`
+	FileName   string `json:"fileName"`
+	Caption    string `json:"caption,omitempty"`
+	TypingType string `json:"typingType,omitempty"`
+	TypingTime int    `json:"typingTime,omitempty"`
 }
 
 type SendFileByUrlOption func(*RequestSendFileByUrl) error
@@ -129,6 +174,23 @@ func OptionalCaptionSendUrl(caption string) SendFileByUrlOption {
 			return err
 		}
 		r.Caption = caption
+		return nil
+	}
+}
+
+func OptionalFileByUrlTypingTime(typingTime int) SendFileByUrlOption {
+	return func(r *RequestSendFileByUrl) error {
+		if typingTime != 0 && (typingTime < 1000 || typingTime > 20000) {
+			return fmt.Errorf("typingTime must be between 1000 and 20000 milliseconds, got: %d", typingTime)
+		}
+		r.TypingTime = typingTime
+		return nil
+	}
+}
+
+func OptionalFileByUrlTypingType(typingType string) SendFileByUrlOption {
+	return func(r *RequestSendFileByUrl) error {
+		r.TypingType = typingType
 		return nil
 	}
 }
@@ -207,6 +269,8 @@ type RequestSendPoll struct {
 	Message         string       `json:"message"`
 	PollOptions     []PollOption `json:"options"`
 	MultipleAnswers *bool        `json:"multipleAnswers,omitempty"`
+	TypingType      string       `json:"typingType,omitempty"`
+	TypingTime      int          `json:"typingTime,omitempty"`
 }
 
 type SendPollOption func(*RequestSendPoll) error
@@ -214,6 +278,23 @@ type SendPollOption func(*RequestSendPoll) error
 func OptionalMultipleAnswers(multipleAnswers bool) SendPollOption {
 	return func(r *RequestSendPoll) error {
 		r.MultipleAnswers = &multipleAnswers
+		return nil
+	}
+}
+
+func OptionalPollTypingTime(typingTime int) SendPollOption {
+	return func(r *RequestSendPoll) error {
+		if typingTime != 0 && (typingTime < 1000 || typingTime > 20000) {
+			return fmt.Errorf("typingTime must be between 1000 and 20000 milliseconds, got: %d", typingTime)
+		}
+		r.TypingTime = typingTime
+		return nil
+	}
+}
+
+func OptionalPollTypingType(typingType string) SendPollOption {
+	return func(r *RequestSendPoll) error {
+		r.TypingType = typingType
 		return nil
 	}
 }
@@ -278,16 +359,37 @@ func (c SendingCategory) SendPoll(chatId, message string, pollOptions []string, 
 // ------------------------------------------------------------------ SendLocation
 
 type RequestSendLocation struct {
-	ChatId    string  `json:"chatId"`
-	Latitude  float32 `json:"latitude"`
-	Longitude float32 `json:"longitude"`
+	ChatId     string  `json:"chatId"`
+	Latitude   float32 `json:"latitude"`
+	Longitude  float32 `json:"longitude"`
+	TypingType string  `json:"typingType,omitempty"`
+	TypingTime int     `json:"typingTime,omitempty"`
+}
+
+type SendLocationOption func(*RequestSendLocation) error
+
+func OptionalLocationTypingTime(typingTime int) SendLocationOption {
+	return func(r *RequestSendLocation) error {
+		if typingTime != 0 && (typingTime < 1000 || typingTime > 20000) {
+			return fmt.Errorf("typingTime must be between 1000 and 20000 milliseconds, got: %d", typingTime)
+		}
+		r.TypingTime = typingTime
+		return nil
+	}
+}
+
+func OptionalLocationTypingType(typingType string) SendLocationOption {
+	return func(r *RequestSendLocation) error {
+		r.TypingType = typingType
+		return nil
+	}
 }
 
 // Sending a location message.
 //
 // https://green-api.com/en/docs/api/sending/SendLocation/
 
-func (c SendingCategory) SendLocation(chatId string, latitude, longitude float32) (*APIResponse, error) {
+func (c SendingCategory) SendLocation(chatId string, latitude, longitude float32, options ...SendLocationOption) (*APIResponse, error) {
 	err := ValidateChatId(chatId)
 	if err != nil {
 		return nil, err
@@ -297,6 +399,13 @@ func (c SendingCategory) SendLocation(chatId string, latitude, longitude float32
 		ChatId:    chatId,
 		Latitude:  latitude,
 		Longitude: longitude,
+	}
+
+	for _, o := range options {
+		err := o(r)
+		if err != nil {
+			return nil, err
+		}
 	}
 
 	jsonData, err := json.Marshal(r)
@@ -317,8 +426,29 @@ type Contact struct {
 }
 
 type RequestSendContact struct {
-	ChatId  string  `json:"chatId"`
-	Contact Contact `json:"contact"`
+	ChatId     string  `json:"chatId"`
+	Contact    Contact `json:"contact"`
+	TypingType string  `json:"typingType,omitempty"`
+	TypingTime int     `json:"typingTime,omitempty"`
+}
+
+type SendContactOption func(*RequestSendContact) error
+
+func OptionalContactTypingTime(typingTime int) SendContactOption {
+	return func(r *RequestSendContact) error {
+		if typingTime != 0 && (typingTime < 1000 || typingTime > 20000) {
+			return fmt.Errorf("typingTime must be between 1000 and 20000 milliseconds, got: %d", typingTime)
+		}
+		r.TypingTime = typingTime
+		return nil
+	}
+}
+
+func OptionalContactTypingType(typingType string) SendContactOption {
+	return func(r *RequestSendContact) error {
+		r.TypingType = typingType
+		return nil
+	}
 }
 
 // Sending a contact message.
